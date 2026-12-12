@@ -29,10 +29,16 @@ jobs:
           mkdir -p "$HOME/theos/sdks"
           cp -R "$HOME/sdks/iPhoneOS16.5.sdk" "$HOME/theos/sdks/"
 
-      - name: Build Rootless DEB package
+      - name: Patch PrivateFrameworks path and Build DEB
         run: |
           export THEOS="$HOME/theos"
           export PATH="$THEOS/bin:$PATH"
+          SDK_PATH="$HOME/theos/sdks/iPhoneOS16.5.sdk"
+          sed -i '' "s|BackBoardServices||g" Makefile
+          echo "VolBright_LDFLAGS += -F$SDK_PATH/System/Library/PrivateFrameworks -weak_framework BackBoardServices" >> Makefile
+          if [ -f "VolBrightPrefs/Makefile" ]; then
+            echo "VolBrightPrefs_LDFLAGS += -F$SDK_PATH/System/Library/PrivateFrameworks" >> VolBrightPrefs/Makefile
+          fi
           make clean package FINALPACKAGE=1 THEOS="$HOME/theos"
           ls -la packages/
 
