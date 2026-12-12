@@ -6,14 +6,11 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Install ldid and dpkg
-        run: brew install ldid dpkg
 
       - name: Unzip VolBright project
         run: |
@@ -24,25 +21,21 @@ jobs:
             cp -R extracted/* .
           fi
 
-      - name: Setup Theos and SDK
-        run: |
-          GH="https://github.com"
-          git clone --recursive "$GH/theos/theos.git" "$HOME/theos"
-          git clone --depth 1 "$GH/theos/sdks.git" "$HOME/sdks"
-          mkdir -p "$HOME/theos/sdks"
-          cp -R "$HOME/sdks/iPhoneOS16.5.sdk" "$HOME/theos/sdks/"
+      - name: Setup Theos
+        uses: theos/setup-theos@v1
+        with:
+          sdk-version: 16.5
 
-      - name: Patch PrivateFrameworks path and Build DEB
+      - name: Build Rootless DEB package
         run: |
-          export THEOS="$HOME/theos"
-          export PATH="/opt/homebrew/bin:/usr/local/bin:$THEOS/bin:$PATH"
-          SDK_PATH="$HOME/theos/sdks/iPhoneOS16.5.sdk"
-          sed -i '' "s|BackBoardServices||g" Makefile
-          echo "VolBright_LDFLAGS += -F$SDK_PATH/System/Library/PrivateFrameworks -weak_framework BackBoardServices" >> Makefile
+          SDK_PATH="$THEOS/sdks/iPhoneOS16.5.sdk"
+          sed -i "s|BackBoardServices||g" Makefile
+          sed -i "s|AccessibilityUtilities||g" Makefile
+          echo "VolBright_LDFLAGS += -F$SDK_PATH/System/Library/PrivateFrameworks -weak_framework BackBoardServices -weak_framework AccessibilityUtilities" >> Makefile
           if [ -f "VolBrightPrefs/Makefile" ]; then
             echo "VolBrightPrefs_LDFLAGS += -F$SDK_PATH/System/Library/PrivateFrameworks" >> VolBrightPrefs/Makefile
           fi
-          make clean package FINALPACKAGE=1 THEOS="$HOME/theos"
+          make clean package FINALPACKAGE=1
           ls -la packages/
 
       - name: Upload DEB artifact
