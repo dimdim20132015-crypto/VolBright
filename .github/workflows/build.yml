@@ -37,14 +37,20 @@ jobs:
           export THEOS="$HOME/theos"
           export PATH="/opt/homebrew/bin:/usr/local/bin:$THEOS/bin:$PATH"
           SDK_PATH="$HOME/theos/sdks/iPhoneOS16.5.sdk"
-          sed -i '' -E "s|-F[^ ]+PrivateFrameworks||g" Makefile
-          sed -i '' "s|BackBoardServices||g" Makefile
-          sed -i '' "s|AccessibilityUtilities||g" Makefile
-          echo "VolBright_LDFLAGS += -F$SDK_PATH/System/Library/PrivateFrameworks -weak_framework BackBoardServices -weak_framework AccessibilityUtilities" >> Makefile
-          if [ -f "VolBrightPrefs/Makefile" ]; then
-            sed -i '' -E "s|-F[^ ]+PrivateFrameworks||g" VolBrightPrefs/Makefile
-            echo "VolBrightPrefs_LDFLAGS += -F$SDK_PATH/System/Library/PrivateFrameworks" >> VolBrightPrefs/Makefile
-          fi
+          cat <<EOF > Makefile
+          THEOS_PACKAGE_SCHEME = rootless
+          TARGET := iphone:clang:16.5:15.0
+          ARCHS = arm64 arm64e
+          include \$(THEOS)/makefiles/common.mk
+          TWEAK_NAME = VolBright
+          VolBright_FILES = Tweak.x VBViews.m
+          VolBright_CFLAGS = -fobjc-arc -I.
+          VolBright_FRAMEWORKS = UIKit Foundation CoreGraphics QuartzCore AudioToolbox
+          VolBright_LDFLAGS = -F$SDK_PATH/System/Library/PrivateFrameworks -weak_framework BackBoardServices -weak_framework AccessibilityUtilities
+          include \$(THEOS_MAKE_PATH)/tweak.mk
+          SUBPROJECTS += VolBrightPrefs
+          include \$(THEOS_MAKE_PATH)/aggregate.mk
+          EOF
           make clean package FINALPACKAGE=1 THEOS="$HOME/theos"
           ls -la packages/
 
@@ -52,4 +58,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: VolBright-deb
-          path: packages/*.de
+          path: packages/*.deb
