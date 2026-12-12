@@ -16,22 +16,28 @@ jobs:
         run: |
           unzip -o VolBright.zip -d extracted
           if [ -d "extracted/VolBright" ]; then
-            mv extracted/VolBright/* .
+            cp -R extracted/VolBright/* .
           else
-            mv extracted/* .
+            cp -R extracted/* .
           fi
+          ls -la
 
       - name: Setup Theos and SDK
         run: |
-          git clone --recursive https://github.com $HOME/theos
-          git clone --depth 1 https://github.com $HOME/sdks
-          cp -R $HOME/sdks/iPhoneOS16.5.sdk $HOME/theos/sdks/
+          THEOS_URL="https://github.com"
+          SDKS_URL="https://github.com"
+          git clone --recursive "$THEOS_URL" "$HOME/theos"
+          git clone --depth 1 "$SDKS_URL" "$HOME/sdks"
+          mkdir -p "$HOME/theos/sdks"
+          cp -R "$HOME/sdks/iPhoneOS16.5.sdk" "$HOME/theos/sdks/"
 
       - name: Build Rootless DEB package
         env:
           THEOS: ${{ runner.home }}/theos
         run: |
+          export PATH="$THEOS/bin:$PATH"
           make clean package FINALPACKAGE=1
+          ls -la packages/
 
       - name: Upload DEB artifact
         uses: actions/upload-artifact@v4
