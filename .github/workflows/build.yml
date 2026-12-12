@@ -20,14 +20,12 @@ jobs:
           else
             cp -R extracted/* .
           fi
-          ls -la
 
       - name: Setup Theos and SDK
         run: |
-          THEOS_URL="https://github.com"
-          SDKS_URL="https://github.com"
-          git clone --recursive "$THEOS_URL" "$HOME/theos"
-          git clone --depth 1 "$SDKS_URL" "$HOME/sdks"
+          GH="https://github.com"
+          git clone --recursive "$GH/theos/theos.git" "$HOME/theos"
+          git clone --depth 1 "$GH/theos/sdks.git" "$HOME/sdks"
           mkdir -p "$HOME/theos/sdks"
           cp -R "$HOME/sdks/iPhoneOS16.5.sdk" "$HOME/theos/sdks/"
 
