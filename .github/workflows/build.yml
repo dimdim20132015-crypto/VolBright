@@ -12,6 +12,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Install ldid and dpkg
+        run: brew install ldid dpkg
+
       - name: Unzip VolBright project
         run: |
           unzip -o VolBright.zip -d extracted
@@ -32,7 +35,7 @@ jobs:
       - name: Patch PrivateFrameworks path and Build DEB
         run: |
           export THEOS="$HOME/theos"
-          export PATH="$THEOS/bin:$PATH"
+          export PATH="/opt/homebrew/bin:/usr/local/bin:$THEOS/bin:$PATH"
           SDK_PATH="$HOME/theos/sdks/iPhoneOS16.5.sdk"
           sed -i '' "s|BackBoardServices||g" Makefile
           echo "VolBright_LDFLAGS += -F$SDK_PATH/System/Library/PrivateFrameworks -weak_framework BackBoardServices" >> Makefile
