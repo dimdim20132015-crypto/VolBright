@@ -17,7 +17,7 @@ jobs:
 
       - name: Unzip VolBright project
         run: |
-          unzip -o VolBright.zip -d extracted
+          unzip -o "*.zip" -d extracted
           if [ -d "extracted/VolBright" ]; then
             cp -R extracted/VolBright/* .
           else
@@ -32,14 +32,17 @@ jobs:
           mkdir -p "$HOME/theos/sdks"
           cp -R "$HOME/sdks/iPhoneOS16.5.sdk" "$HOME/theos/sdks/"
 
-      - name: Patch PrivateFrameworks path and Build DEB
+      - name: Build Rootless DEB package
         run: |
           export THEOS="$HOME/theos"
           export PATH="/opt/homebrew/bin:/usr/local/bin:$THEOS/bin:$PATH"
           SDK_PATH="$HOME/theos/sdks/iPhoneOS16.5.sdk"
+          sed -i '' -E "s|-F[^ ]+PrivateFrameworks||g" Makefile
           sed -i '' "s|BackBoardServices||g" Makefile
-          echo "VolBright_LDFLAGS += -F$SDK_PATH/System/Library/PrivateFrameworks -weak_framework BackBoardServices" >> Makefile
+          sed -i '' "s|AccessibilityUtilities||g" Makefile
+          echo "VolBright_LDFLAGS += -F$SDK_PATH/System/Library/PrivateFrameworks -weak_framework BackBoardServices -weak_framework AccessibilityUtilities" >> Makefile
           if [ -f "VolBrightPrefs/Makefile" ]; then
+            sed -i '' -E "s|-F[^ ]+PrivateFrameworks||g" VolBrightPrefs/Makefile
             echo "VolBrightPrefs_LDFLAGS += -F$SDK_PATH/System/Library/PrivateFrameworks" >> VolBrightPrefs/Makefile
           fi
           make clean package FINALPACKAGE=1 THEOS="$HOME/theos"
@@ -49,4 +52,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: VolBright-deb
-          path: packages/*.deb
+          path: packages/*.de
