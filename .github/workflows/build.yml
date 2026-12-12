@@ -30,11 +30,10 @@ jobs:
           cp -R "$HOME/sdks/iPhoneOS16.5.sdk" "$HOME/theos/sdks/"
 
       - name: Build Rootless DEB package
-        env:
-          THEOS: ${{ runner.home }}/theos
         run: |
+          export THEOS="$HOME/theos"
           export PATH="$THEOS/bin:$PATH"
-          make clean package FINALPACKAGE=1
+          make clean package FINALPACKAGE=1 THEOS="$HOME/theos"
           ls -la packages/
 
       - name: Upload DEB artifact
